@@ -2,9 +2,12 @@ require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
 const app = express();
+const fs = require("fs");
+const path = require("path");
 
 app.use(express.json());
 
+//db
 mongoose.connect(process.env.MONGODB_URI);
 
 const eventSchema = new mongoose.Schema({
@@ -16,6 +19,7 @@ const eventSchema = new mongoose.Schema({
 
 const Event = mongoose.model("Event", eventSchema);
 
+//routes
 app.post("/capture", async (req, res) => {
   try {
     await Event.create(req.body);
@@ -38,6 +42,11 @@ app.get("/stats", async (req, res) => {
   ]);
   const uniqueUsers = await Event.distinct("properties.distinct_id");
   res.json({ total, byEvent, uniqueUsers: uniqueUsers.length });
+});
+
+//dashboard route
+app.get("/dashboard", (req, res) => {
+  res.sendFile(path.join(__dirname, "dashboard.html"));
 });
 
 app.listen(process.env.PORT || 4000, () =>

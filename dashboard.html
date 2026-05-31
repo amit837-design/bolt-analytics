@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bolt Analytics</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #1a1a1a;
+        color: #e0e0e0;
+        font-size: 14px;
+        min-height: 100vh;
+      }
+
+      .shell {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 1.75rem 1.25rem 3rem;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .topbar h1 {
+        font-size: 20px;
+        font-weight: 600;
+        color: #fff;
+        letter-spacing: -0.02em;
+      }
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .updated {
+        font-size: 13px;
+        color: #888;
+      }
+      .refresh-btn {
+        font-size: 12px;
+        border: 1px solid #333;
+        background: #242424;
+        border-radius: 7px;
+        padding: 5px 12px;
+        cursor: pointer;
+        color: #aaa;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .refresh-btn:hover {
+        background: #2e2e2e;
+        color: #ddd;
+      }
+
+      .metric-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin-bottom: 1.25rem;
+      }
+      .metric {
+        background: #242424;
+        border: 1px solid #2e2e2e;
+        border-radius: 10px;
+        padding: 1.1rem 1.25rem;
+      }
+      .metric-label {
+        font-size: 12px;
+        color: #888;
+        margin-bottom: 8px;
+      }
+      .metric-value {
+        font-size: 32px;
+        font-weight: 600;
+        line-height: 1;
+        color: #e0e0e0;
+      }
+      .metric-value.green {
+        color: #6aaa2a;
+      }
+      .metric-value.red {
+        color: #e05555;
+      }
+      .metric-value.blue {
+        color: #5b9fe0;
+      }
+      .metric-sub {
+        font-size: 11px;
+        color: #555;
+        margin-top: 5px;
+      }
+
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      @media (max-width: 640px) {
+        .two-col {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: #242424;
+        border: 1px solid #2e2e2e;
+        border-radius: 10px;
+        padding: 1.1rem 1.25rem;
+      }
+      .card-title {
+        font-size: 11px;
+        font-weight: 600;
+        color: #666;
+        margin-bottom: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+      }
+
+      .event-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        font-size: 13px;
+      }
+      .event-name {
+        flex: 1;
+        color: #ccc;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .event-bar-wrap {
+        width: 100px;
+        height: 5px;
+        background: #333;
+        border-radius: 3px;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .event-bar {
+        height: 100%;
+        border-radius: 3px;
+        background: #5b9fe0;
+        transition: width 0.4s;
+      }
+      .event-count {
+        min-width: 20px;
+        text-align: right;
+        color: #666;
+        font-size: 12px;
+        flex-shrink: 0;
+      }
+
+      .legend {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: #888;
+        margin-bottom: 14px;
+      }
+      .legend span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        flex-shrink: 0;
+      }
+
+      .sf-wrap {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+      }
+      .sf-chart-wrap {
+        position: relative;
+        width: 130px;
+        height: 130px;
+        flex-shrink: 0;
+      }
+      .sf-stats {
+        flex: 1;
+      }
+      .sf-stat-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        margin-bottom: 10px;
+        align-items: center;
+      }
+      .sf-stat-label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: #aaa;
+      }
+      .sf-stat-value {
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .sf-stat-value.green {
+        color: #6aaa2a;
+      }
+      .sf-stat-value.red {
+        color: #e05555;
+      }
+      .rate-row {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #333;
+      }
+      .rate-badge {
+        font-size: 22px;
+        font-weight: 600;
+        color: #6aaa2a;
+      }
+      .rate-label {
+        font-size: 11px;
+        color: #555;
+        margin-top: 3px;
+      }
+
+      .feed {
+        overflow-y: auto;
+        max-height: 260px;
+      }
+      .feed::-webkit-scrollbar {
+        width: 4px;
+      }
+      .feed::-webkit-scrollbar-track {
+        background: #1e1e1e;
+      }
+      .feed::-webkit-scrollbar-thumb {
+        background: #3a3a3a;
+        border-radius: 2px;
+      }
+      .feed-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 0;
+        border-bottom: 1px solid #2a2a2a;
+        font-size: 12px;
+      }
+      .feed-row:last-child {
+        border-bottom: none;
+      }
+      .badge {
+        font-size: 10px;
+        padding: 2px 8px;
+        border-radius: 20px;
+        font-weight: 600;
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+      .badge.ok {
+        background: #1e3a10;
+        color: #6aaa2a;
+        border: 1px solid #2d5518;
+      }
+      .badge.fail {
+        background: #3a1010;
+        color: #e05555;
+        border: 1px solid #5a1a1a;
+      }
+      .badge.info {
+        background: #0f2540;
+        color: #5b9fe0;
+        border: 1px solid #1a3a5e;
+      }
+      .feed-event {
+        flex: 1;
+        color: #ccc;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .feed-user {
+        font-size: 11px;
+        color: #555;
+        font-family: monospace;
+        flex-shrink: 0;
+      }
+      .feed-time {
+        color: #555;
+        flex-shrink: 0;
+        white-space: nowrap;
+        font-size: 11px;
+      }
+
+      .provider-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        font-size: 13px;
+      }
+      .provider-name {
+        flex: 1;
+        color: #ccc;
+      }
+      .provider-bar-wrap {
+        width: 100px;
+        height: 5px;
+        background: #333;
+        border-radius: 3px;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .provider-bar {
+        height: 100%;
+        border-radius: 3px;
+        background: #888;
+      }
+      .provider-count {
+        color: #666;
+        font-size: 12px;
+        min-width: 20px;
+        text-align: right;
+        flex-shrink: 0;
+      }
+
+      .empty {
+        color: #555;
+        font-size: 13px;
+        text-align: center;
+        padding: 1.5rem 0;
+      }
+
+      .spinner {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        border: 2px solid #333;
+        border-top-color: #666;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        vertical-align: middle;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="topbar">
+        <h1>bolt analytics</h1>
+        <div class="topbar-right">
+          <span class="updated" id="updated">loading...</span>
+          <button class="refresh-btn" onclick="loadAll()">
+            <i class="ti ti-refresh"></i> refresh
+          </button>
+        </div>
+      </div>
+
+      <div class="metric-row">
+        <div class="metric">
+          <div class="metric-label">total events</div>
+          <div class="metric-value blue" id="m-total">
+            <span class="spinner"></span>
+          </div>
+          <div class="metric-sub" id="m-total-sub">&nbsp;</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">unique users</div>
+          <div class="metric-value" id="m-users">
+            <span class="spinner"></span>
+          </div>
+          <div class="metric-sub">distinct ids</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">scaffolds done</div>
+          <div class="metric-value green" id="m-scaffold">
+            <span class="spinner"></span>
+          </div>
+          <div class="metric-sub">scaffold_complete</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">shares done</div>
+          <div class="metric-value green" id="m-share">
+            <span class="spinner"></span>
+          </div>
+          <div class="metric-sub">share_complete</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">failures</div>
+          <div class="metric-value red" id="m-fail">
+            <span class="spinner"></span>
+          </div>
+          <div class="metric-sub" id="m-fail-rate">&nbsp;</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">events over time</div>
+          <div style="position: relative; height: 180px">
+            <canvas
+              id="timeChart"
+              role="img"
+              aria-label="Line chart showing events over time"
+              >Events over time.</canvas
+            >
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">success vs failed</div>
+          <div class="legend">
+            <span
+              ><span class="dot" style="background: #6aaa2a"></span
+              >success</span
+            >
+            <span
+              ><span class="dot" style="background: #e05555"></span>failed</span
+            >
+          </div>
+          <div class="sf-wrap">
+            <div class="sf-chart-wrap">
+              <canvas
+                id="sfChart"
+                role="img"
+                aria-label="Doughnut chart of success vs failed"
+                >Success vs failed.</canvas
+              >
+            </div>
+            <div class="sf-stats">
+              <div class="sf-stat-row">
+                <span class="sf-stat-label"
+                  ><span class="dot" style="background: #6aaa2a"></span
+                  >success</span
+                >
+                <span class="sf-stat-value green" id="sf-success">—</span>
+              </div>
+              <div class="sf-stat-row">
+                <span class="sf-stat-label"
+                  ><span class="dot" style="background: #e05555"></span
+                  >failed</span
+                >
+                <span class="sf-stat-value red" id="sf-failed">—</span>
+              </div>
+              <div class="rate-row">
+                <div class="rate-badge" id="sf-rate">—</div>
+                <div class="rate-label">success rate</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-bottom: 12px">
+        <div class="card">
+          <div class="card-title">event breakdown</div>
+          <div id="event-list"><div class="empty">loading...</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">provider usage</div>
+          <div id="provider-list"><div class="empty">loading...</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">live feed — last 50 events</div>
+        <div class="feed" id="feed"><div class="empty">loading...</div></div>
+      </div>
+    </div>
+
+    <script>
+      const SUCCESS_EVENTS = [
+        "scaffold_complete",
+        "share_complete",
+        "install_command_success",
+      ];
+      const FAIL_EVENTS = [
+        "scaffold_failed",
+        "share_failed",
+        "install_command_failed",
+        "api_timeout",
+      ];
+
+      let timeChartInst = null;
+      let sfChartInst = null;
+
+      function timeAgo(iso) {
+        const d = Math.floor((Date.now() - new Date(iso)) / 1000);
+        if (d < 60) return d + "s ago";
+        if (d < 3600) return Math.floor(d / 60) + "m ago";
+        if (d < 86400) return Math.floor(d / 3600) + "h ago";
+        return Math.floor(d / 86400) + "d ago";
+      }
+
+      function badgeClass(ev) {
+        if (SUCCESS_EVENTS.includes(ev)) return "ok";
+        if (FAIL_EVENTS.includes(ev)) return "fail";
+        return "info";
+      }
+
+      function shortId(id) {
+        if (!id) return "";
+        return id.substring(0, 8) + "…";
+      }
+
+      function renderStats(stats) {
+        const byId = {};
+        stats.byEvent.forEach((e) => (byId[e._id] = e.count));
+
+        document.getElementById("m-total").textContent = stats.total;
+        document.getElementById("m-users").textContent = stats.uniqueUsers;
+        document.getElementById("m-scaffold").textContent =
+          byId["scaffold_complete"] || 0;
+        document.getElementById("m-share").textContent =
+          byId["share_complete"] || 0;
+
+        const fails = FAIL_EVENTS.reduce((s, k) => s + (byId[k] || 0), 0);
+        document.getElementById("m-fail").textContent = fails;
+        const failRate =
+          stats.total > 0 ? Math.round((fails / stats.total) * 100) : 0;
+        document.getElementById("m-fail-rate").textContent =
+          failRate + "% of all events";
+
+        const successTotal = SUCCESS_EVENTS.reduce(
+          (s, k) => s + (byId[k] || 0),
+          0,
+        );
+        const actionable = successTotal + fails;
+        const rate =
+          actionable > 0 ? Math.round((successTotal / actionable) * 100) : 0;
+        document.getElementById("sf-success").textContent = successTotal;
+        document.getElementById("sf-failed").textContent = fails;
+        document.getElementById("sf-rate").textContent = rate + "%";
+
+        if (sfChartInst) sfChartInst.destroy();
+        sfChartInst = new Chart(document.getElementById("sfChart"), {
+          type: "doughnut",
+          data: {
+            labels: ["success", "failed"],
+            datasets: [
+              {
+                data: [successTotal || 0, fails || 0],
+                backgroundColor: ["#6aaa2a", "#e05555"],
+                borderWidth: 0,
+                hoverOffset: 4,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: { legend: { display: false } },
+            cutout: "68%",
+          },
+        });
+
+        const maxCount = Math.max(...stats.byEvent.map((e) => e.count), 1);
+        document.getElementById("event-list").innerHTML = stats.byEvent.length
+          ? stats.byEvent
+              .map(
+                (e) => `
+        <div class="event-row">
+          <div class="event-name">${e._id}</div>
+          <div class="event-bar-wrap"><div class="event-bar" style="width:${Math.round((e.count / maxCount) * 100)}%"></div></div>
+          <div class="event-count">${e.count}</div>
+        </div>`,
+              )
+              .join("")
+          : '<div class="empty">no events yet</div>';
+      }
+
+      function renderEvents(events) {
+        const buckets = {};
+        events.forEach((e) => {
+          const d = new Date(e.receivedAt).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+          });
+          buckets[d] = (buckets[d] || 0) + 1;
+        });
+        const labels = Object.keys(buckets).slice(-14);
+        const vals = labels.map((l) => buckets[l]);
+
+        if (timeChartInst) timeChartInst.destroy();
+        timeChartInst = new Chart(document.getElementById("timeChart"), {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "events",
+                data: vals,
+                borderColor: "#5b9fe0",
+                backgroundColor: "rgba(91,159,224,0.08)",
+                tension: 0.35,
+                fill: true,
+                pointRadius: 3,
+                pointBackgroundColor: "#5b9fe0",
+                borderWidth: 1.5,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: {
+                ticks: { font: { size: 11 }, color: "#555", maxRotation: 30 },
+                grid: { display: false },
+                border: { color: "#2e2e2e" },
+              },
+              y: {
+                ticks: {
+                  font: { size: 11 },
+                  color: "#555",
+                  stepSize: 1,
+                  precision: 0,
+                },
+                grid: { color: "rgba(255,255,255,0.04)" },
+                border: { color: "#2e2e2e" },
+                min: 0,
+              },
+            },
+          },
+        });
+
+        const providerCounts = {};
+        events.forEach((e) => {
+          const p = e.properties && e.properties.provider;
+          if (p) providerCounts[p] = (providerCounts[p] || 0) + 1;
+        });
+        const providerEntries = Object.entries(providerCounts).sort(
+          (a, b) => b[1] - a[1],
+        );
+        const maxP = Math.max(...providerEntries.map((e) => e[1]), 1);
+        document.getElementById("provider-list").innerHTML =
+          providerEntries.length
+            ? providerEntries
+                .map(
+                  ([name, count]) => `
+        <div class="provider-row">
+          <div class="provider-name">${name}</div>
+          <div class="provider-bar-wrap"><div class="provider-bar" style="width:${Math.round((count / maxP) * 100)}%"></div></div>
+          <div class="provider-count">${count}</div>
+        </div>`,
+                )
+                .join("")
+            : '<div class="empty">no provider data yet</div>';
+
+        document.getElementById("feed").innerHTML =
+          events
+            .slice(0, 50)
+            .map(
+              (e) => `
+    <div class="feed-row">
+      <span class="badge ${badgeClass(e.event)}">${badgeClass(e.event)}</span>
+      <span class="feed-event">${e.event}</span>
+      <span class="feed-user">${shortId(e.properties && e.properties.distinct_id)}</span>
+      <span class="feed-time">${timeAgo(e.receivedAt)}</span>
+    </div>`,
+            )
+            .join("") || '<div class="empty">no events yet</div>';
+      }
+
+      async function loadAll() {
+        document.getElementById("updated").textContent = "refreshing...";
+        try {
+          const [statsRes, eventsRes] = await Promise.all([
+            fetch("/stats"),
+            fetch("/events"),
+          ]);
+          const stats = await statsRes.json();
+          const events = await eventsRes.json();
+          renderStats(stats);
+          renderEvents(events);
+          document.getElementById("updated").textContent =
+            "updated " + new Date().toLocaleTimeString();
+        } catch (err) {
+          document.getElementById("updated").textContent =
+            "error — retrying in 30s";
+          console.error(err);
+        }
+      }
+
+      loadAll();
+      setInterval(loadAll, 30000);
+    </script>
+  </body>
+</html>
